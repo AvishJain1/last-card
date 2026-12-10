@@ -7,7 +7,7 @@ A real-time multiplayer UNO-style card game for 2–6 players. TypeScript everyw
 - **Pure engine in `/shared`.** The game rules are deterministic, side-effect-free functions: `applyAction(state, playerId, action) → { ok, state, events } | { ok: false, error }`. Randomness comes from a seeded RNG stored in the state, so tests can replay games exactly.
 - **The server owns the state.** Clients send _intents_ (for example "play card X") and never state. The server validates them with the engine and broadcasts a **personalized view** to each socket. A player's view contains their own hand and only the hand _counts_ of everyone else. The deck order never leaves the server.
 - **Shared, typed protocol.** Socket.IO event maps live in `/shared/src/protocol.ts`, so the server and client compile against the same contract. Payloads are also checked at runtime with zod on the server.
-- **Sessions survive a refresh.** On create or join, the server issues a random `sessionToken`. The client saves `{roomCode, token}` in `localStorage` and sends `room:rejoin` when it reconnects.
+- **Sessions survive a refresh.** On create or join, the server issues a random `sessionToken`. The client saves `{code, playerId, token}` in `sessionStorage` (per tab, survives a refresh, so two tabs can be two players) and sends `room:rejoin` on load and whenever the socket reconnects.
 - **Bots are pure too.** `chooseBotAction(view)` lives in `/shared` (easy to unit test). The server's `BotRunner` calls it after a short delay so bot moves feel natural.
 - **npm workspaces** for the monorepo (no extra tooling). `@last-card/shared` exports its TypeScript source directly: Vite and Vitest compile it, and the server build (tsup) bundles it in. The production server also serves the built client, so the game deploys as a single service.
 
@@ -74,7 +74,7 @@ last-card/
       ├─ main.tsx / App.tsx  # pages by URL: /, /room/:code (tiny history-API router in lib/router.ts)
       ├─ socket.ts           # typed socket singleton
       ├─ lib/                # router, card names/log text, error messages, name storage
-      ├─ session.ts          # (M5) localStorage {code, token} helpers
+      ├─ session.ts          # sessionStorage {code, playerId, token} for the seat in this tab
       ├─ store/gameStore.ts  # zustand: room view, game view, event log
       ├─ pages/              # HomePage (create/join), JoinPrompt, LobbyPage, GamePage
       ├─ components/         # Card/CardBack, OpponentSeat, ColorPicker, EventLog,
@@ -264,7 +264,7 @@ Integration test: a full scripted game with a fixed seed, asserting that no clie
 Home (create or join with a code), Lobby (player list, add bot, start), Game (hand, opponents with card counts, discard and draw piles, color picker, Last Card and Catch buttons, event log). Zustand store fed by `room:state` and `game:state`.
 
 **M5: Reconnect and resilience (1 day)**
-localStorage session, automatic `room:rejoin` on load or reconnect, connected indicators, disconnect grace timers, idle-room cleanup.
+sessionStorage seat (per tab), automatic `room:rejoin` on load or reconnect, connected indicators, disconnect grace timers, idle-room cleanup.
 Test: drop a socket mid-game, reconnect, and check that the state is identical.
 
 **M6: Bots (1 day)**

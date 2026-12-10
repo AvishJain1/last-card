@@ -23,10 +23,14 @@ export function ErrorBanner() {
 
 export function ConnectionBadge() {
   const connected = useGame((s) => s.connected);
+  const inRoom = useGame((s) => s.room !== null);
   if (connected) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-slate-700 px-4 py-1.5 text-sm text-slate-200 shadow">
-      Connecting to server…
+    <div
+      role="status"
+      className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-slate-700 px-4 py-1.5 text-sm text-slate-200 shadow"
+    >
+      {inRoom ? 'Connection lost. Reconnecting…' : 'Connecting to server…'}
     </div>
   );
 }

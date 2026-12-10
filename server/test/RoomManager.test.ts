@@ -191,3 +191,62 @@ describe('RoomManager games', () => {
     expect(room.game!.version).toBe(0);
   });
 });
+
+describe('RoomManager housekeeping (sweep)', () => {
+  function setupWithTiming() {
+    const rooms = new RoomManager({
+      newCode: () => 'AAAAAA',
+      lobbyGraceMs: 60_000,
+      roomIdleMs: 30 * 60_000,
+    });
+    const host = ok(rooms.createRoom('s-host', 'Avery'));
+    const guest = ok(rooms.joinRoom('s-2', 'AAAAAA', 'Bo'));
+    return { rooms, room: host.room, host: host.player, guest: guest.player };
+  }
+
+  it('keeps a disconnected lobby player during the grace period', () => {
+    const { rooms, room, guest } = setupWithTiming();
+    const t0 = Date.now();
+    room.markDisconnected(guest, t0);
+    expect(rooms.sweep(t0 + 30_000)).toEqual({ changed: [], closed: [] });
+    expect(room.players).toHaveLength(2);
+  });
+
+  it('removes a lobby player who stayed away too long, passing host on', () => {
+    const { rooms, room, host, guest } = setupWithTiming();
+    const t0 = Date.now();
+    rooms.disconnect('s-host');
+    host.disconnectedAt = t0;
+    const { changed } = rooms.sweep(t0 + 61_000);
+    expect(changed).toEqual([room]);
+    expect(room.players.map((p) => p.id)).toEqual([guest.id]);
+    expect(guest.isHost).toBe(true);
+  });
+
+  it('closes the room when the last human is removed', () => {
+    const { rooms, room, host, guest } = setupWithTiming();
+    const t0 = Date.now();
+    room.markDisconnected(host, t0);
+    room.markDisconnected(guest, t0);
+    const { closed } = rooms.sweep(t0 + 61_000);
+    expect(closed.map((c) => c.room.code)).toEqual(['AAAAAA']);
+    expect(rooms.roomCount).toBe(0);
+  });
+
+  it('never removes players from a game in progress', () => {
+    const { rooms, room, guest } = setupWithTiming();
+    ok(rooms.startGame('s-host'));
+    const t0 = Date.now();
+    room.markDisconnected(guest, t0);
+    room.touch(t0);
+    rooms.sweep(t0 + 10 * 60_000);
+    expect(room.players).toHaveLength(2);
+  });
+
+  it('closes idle rooms and reports the sockets still in them', () => {
+    const { rooms, room } = setupWithTiming();
+    const { closed } = rooms.sweep(room.lastActivityAt + 31 * 60_000);
+    expect(closed[0]?.socketIds.sort()).toEqual(['s-2', 's-host']);
+    expect(rooms.lookup('s-host')).toBeUndefined();
+  });
+});

@@ -1,6 +1,7 @@
 import type { ClientToServerEvents, RoomView, ServerToClientEvents } from '@last-card/shared';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { RoomManager } from '../src/rooms/RoomManager';
 import { startServer } from '../src/server';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -11,7 +12,13 @@ describe('rooms over Socket.IO', () => {
   const clients: Client[] = [];
 
   beforeAll(async () => {
-    server = await startServer({ port: 0, corsOrigin: '*' });
+    // Short housekeeping times so the "left the lobby" test runs fast.
+    server = await startServer({
+      port: 0,
+      corsOrigin: '*',
+      rooms: new RoomManager({ lobbyGraceMs: 1000 }),
+      sweepIntervalMs: 50,
+    });
     url = `http://localhost:${server.port}`;
   });
   afterEach(() => {
@@ -111,5 +118,19 @@ describe('rooms over Socket.IO', () => {
     });
     expect(rejoined).toEqual({ ok: true, playerId: joined.playerId });
     await online;
+  });
+
+  it('removes a lobby player who never comes back', async () => {
+    const host = await newClient();
+    const created = await host.emitWithAck('room:create', { name: 'Avery' });
+    if (!created.ok) throw new Error(created.error);
+    const guest = await newClient();
+    const joined = await guest.emitWithAck('room:join', { code: created.code, name: 'Bo' });
+    if (!joined.ok) throw new Error(joined.error);
+
+    const gone = nextRoomState(host, (v) => v.players.length === 1);
+    guest.disconnect();
+    const view = await gone;
+    expect(view.players.map((p) => p.name)).toEqual(['Avery']);
   });
 });

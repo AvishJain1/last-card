@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { inputClass, Button, Panel } from '../components/ui';
 import { navigate } from '../lib/router';
 import { loadName, saveName } from '../lib/storage';
+import { clearSession, loadSession } from '../session';
 import { actions, useGame } from '../store/gameStore';
 
 export function HomePage() {
@@ -10,6 +11,7 @@ export function HomePage() {
   const connected = useGame((s) => s.connected);
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState('');
+  const [saved, setSaved] = useState(loadSession);
   const trimmed = name.trim();
 
   async function create(e: FormEvent) {
@@ -36,6 +38,27 @@ export function HomePage() {
           Match colors and numbers. Empty your hand first. {MIN_PLAYERS}–{MAX_PLAYERS} players.
         </p>
       </header>
+
+      {saved && (
+        <Panel className="border border-amber-400/40 text-center">
+          <p>
+            You still have a seat in room{' '}
+            <span className="font-mono font-bold text-amber-400">{saved.code}</span>.
+          </p>
+          <div className="mt-3 flex justify-center gap-3">
+            <Button onClick={() => navigate(`/room/${saved.code}`)}>Return to room</Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                clearSession();
+                setSaved(null);
+              }}
+            >
+              Forget it
+            </Button>
+          </div>
+        </Panel>
+      )}
 
       <Panel>
         <label htmlFor="name" className="mb-1 block text-sm font-medium text-slate-300">

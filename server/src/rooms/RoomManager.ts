@@ -13,6 +13,10 @@ interface Binding {
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const;
 
 export interface RoomManagerOptions {
+  /** How long a disconnected player keeps their lobby seat (default 60 s). */
+  lobbyGraceMs?: number;
+  /** Rooms with no activity for this long are closed (default 30 min). */
+  roomIdleMs?: number;
   /** Room code generator (tests pass a fixed sequence). */
   newCode?: () => string;
   /** Shuffle seed for each new game (tests pass a fixed one). */
@@ -29,10 +33,14 @@ export class RoomManager {
 
   private readonly newCode: () => string;
   private readonly newSeed: () => number;
+  private readonly lobbyGraceMs: number;
+  private readonly roomIdleMs: number;
 
   constructor(options: RoomManagerOptions = {}) {
     this.newCode = options.newCode ?? generateRoomCode;
     this.newSeed = options.newSeed ?? (() => randomInt(0, 2 ** 32));
+    this.lobbyGraceMs = options.lobbyGraceMs ?? 60_000;
+    this.roomIdleMs = options.roomIdleMs ?? 30 * 60_000;
   }
 
   get roomCount() {
@@ -183,13 +191,52 @@ export class RoomManager {
     return { ok: true, room, events: result.events } as const;
   }
 
-  closeRoom(code: string) {
+  /**
+   * Housekeeping, run every few seconds:
+   * - in a lobby, players offline longer than the grace period lose their seat;
+   * - rooms idle for too long, or with no humans left, are closed.
+   * Returns which rooms changed (to re-broadcast) and which closed (with the
+   * sockets that should be told).
+   */
+  sweep(now = Date.now()) {
+    const changed: Room[] = [];
+    const closed: { room: Room; socketIds: string[] }[] = [];
+
+    for (const room of [...this.rooms.values()]) {
+      if (now - room.lastActivityAt > this.roomIdleMs) {
+        closed.push({ room, socketIds: this.closeRoom(room.code) });
+        continue;
+      }
+      if (room.status !== 'lobby') continue;
+
+      const expired = room.players.filter(
+        (p) =>
+          !p.isBot &&
+          !p.connected &&
+          p.disconnectedAt !== null &&
+          now - p.disconnectedAt > this.lobbyGraceMs,
+      );
+      if (expired.length === 0) continue;
+      for (const player of expired) room.removePlayer(player.id);
+      if (room.humans.length === 0) closed.push({ room, socketIds: this.closeRoom(room.code) });
+      else changed.push(room);
+    }
+    return { changed, closed };
+  }
+
+  /** Deletes a room. Returns the sockets that were still in it. */
+  closeRoom(code: string): string[] {
     const room = this.rooms.get(code);
-    if (!room) return;
+    if (!room) return [];
+    const socketIds: string[] = [];
     for (const player of room.players) {
-      if (player.socketId) this.bySocket.delete(player.socketId);
+      if (player.socketId) {
+        socketIds.push(player.socketId);
+        this.bySocket.delete(player.socketId);
+      }
     }
     this.rooms.delete(code);
+    return socketIds;
   }
 
   private hostInLobby(socketId: string) {
