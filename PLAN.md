@@ -8,7 +8,7 @@ A real-time multiplayer UNO-style card game for 2–6 players. TypeScript everyw
 - **The server owns the state.** Clients send _intents_ (for example "play card X") and never state. The server validates them with the engine and broadcasts a **personalized view** to each socket. A player's view contains their own hand and only the hand _counts_ of everyone else. The deck order never leaves the server.
 - **Shared, typed protocol.** Socket.IO event maps live in `/shared/src/protocol.ts`, so the server and client compile against the same contract. Payloads are also checked at runtime with zod on the server.
 - **Sessions survive a refresh.** On create or join, the server issues a random `sessionToken`. The client saves `{code, playerId, token}` in `sessionStorage` (per tab, survives a refresh, so two tabs can be two players) and sends `room:rejoin` on load and whenever the socket reconnects.
-- **Bots are pure too.** `chooseBotAction(view)` lives in `/shared` (easy to unit test). The server's `BotRunner` calls it after a short delay so bot moves feel natural.
+- **Bots are pure too.** `chooseBotAction(view)` lives in `/shared` (easy to unit test). The server's `BotRunner` calls it after a short delay so bot moves feel natural. Bots only see a normal player view, so they cannot cheat. While no human in the room is connected, bots pause.
 - **npm workspaces** for the monorepo (no extra tooling). `@last-card/shared` exports its TypeScript source directly: Vite and Vitest compile it, and the server build (tsup) bundles it in. The production server also serves the built client, so the game deploys as a single service.
 
 ## 2. Rules implemented
@@ -237,7 +237,7 @@ Server errors (`ServerErrorCode` in `shared/src/protocol.ts`): `BAD_PAYLOAD`, `R
 
 - On socket `disconnect`: set `connected=false`, broadcast `room:state`, and start a grace timer.
   - **Lobby**: remove the player after 60 s.
-  - **In game**: when it is their turn, `BotRunner` plays for them after ~15 s. They keep their seat until the game ends.
+  - **In game**: when it is their turn, `BotRunner` plays for them once they have been offline ~15 s (a rejoin cancels it). They keep their seat until the game ends.
 - On `room:rejoin` with a valid token, re-attach the socket and immediately send `room:state` and `game:state`.
 - Empty or idle rooms are deleted after 30 min (checked by `RoomManager`).
 
@@ -268,7 +268,7 @@ sessionStorage seat (per tab), automatic `room:rejoin` on load or reconnect, con
 Test: drop a socket mid-game, reconnect, and check that the state is identical.
 
 **M6: Bots (1 day)**
-`chooseBotAction`: prefer matching color, keep Wilds for later, pick the color it holds most of, always call Last Card, and catch opponents with some probability. `BotRunner` adds a 0.8–1.5 s delay. Also covers disconnected and left players.
+`chooseBotAction`: prefer matching color, keep Wilds for later, pick the color it holds most of, always call Last Card, and catch opponents with some probability. `BotRunner` adds a 0.8–1.5 s delay. Also covers disconnected and left players, and pauses when no human is connected. Handlers share a `ServerContext` (`io`, `rooms`, `bots`, `publishGame`) so every game change is broadcast and then lets bots react.
 Test: bot-only games with many seeds always finish without errors.
 
 **M7: Polish and portfolio (2+ days)**

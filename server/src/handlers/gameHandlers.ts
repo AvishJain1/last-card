@@ -1,21 +1,20 @@
 import type { Action } from '@last-card/shared';
-import type { GameServer, GameSocket } from '../io';
-import type { RoomManager } from '../rooms/RoomManager';
+import type { GameSocket, ServerContext } from '../io';
 import { catchSchema, playSchema } from '../schemas';
 import { fail, safeAck } from './ack';
-import { broadcastGame, broadcastRoom } from './broadcast';
+import { broadcastRoom } from './broadcast';
 
 // Broadcasts go out before the ack, so when a client's emit resolves it has
 // already received the new state (Socket.IO keeps per-socket order).
 
-export function registerGameHandlers(io: GameServer, socket: GameSocket, rooms: RoomManager) {
+export function registerGameHandlers(ctx: ServerContext, socket: GameSocket) {
+  const { io, rooms, publishGame } = ctx;
   /** Runs a move, then tells everyone. Never lets an unexpected error crash the server. */
   function move(action: Action, reply: ReturnType<typeof safeAck>) {
     try {
       const result = rooms.act(socket.id, action);
       if (!result.ok) return reply(result);
-      broadcastGame(io, result.room, result.events);
-      if (result.room.status === 'finished') broadcastRoom(io, result.room);
+      publishGame(result.room, result.events);
       reply({ ok: true });
     } catch (error) {
       console.error('game move failed', error);
@@ -28,7 +27,7 @@ export function registerGameHandlers(io: GameServer, socket: GameSocket, rooms: 
     const result = rooms.startGame(socket.id);
     if (!result.ok) return reply(result);
     broadcastRoom(io, result.room);
-    broadcastGame(io, result.room, result.events);
+    publishGame(result.room, result.events);
     reply({ ok: true });
   });
 
@@ -37,7 +36,7 @@ export function registerGameHandlers(io: GameServer, socket: GameSocket, rooms: 
     const result = rooms.rematch(socket.id);
     if (!result.ok) return reply(result);
     broadcastRoom(io, result.room);
-    broadcastGame(io, result.room, result.events);
+    publishGame(result.room, result.events);
     reply({ ok: true });
   });
 

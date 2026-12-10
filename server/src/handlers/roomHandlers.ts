@@ -1,5 +1,4 @@
-import type { GameServer, GameSocket } from '../io';
-import type { RoomManager } from '../rooms/RoomManager';
+import type { GameSocket, ServerContext } from '../io';
 import {
   createRoomSchema,
   joinRoomSchema,
@@ -10,7 +9,8 @@ import {
 import { fail, safeAck } from './ack';
 import { broadcastRoom, sendGameState } from './broadcast';
 
-export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: RoomManager) {
+export function registerRoomHandlers(ctx: ServerContext, socket: GameSocket) {
+  const { io, rooms, bots } = ctx;
   socket.on('room:create', (payload, ack) => {
     const reply = safeAck<{ code: string; playerId: string; sessionToken: string }>(payload, ack);
     const parsed = createRoomSchema.safeParse(payload);
@@ -49,6 +49,7 @@ export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: 
     reply({ ok: true, playerId: player.id });
     broadcastRoom(io, room);
     sendGameState(io, room, player.id, socket.id);
+    bots.schedule(room); // back in time: cancel any pending takeover of this seat
   });
 
   socket.on('room:leave', (ack) => {
@@ -56,7 +57,11 @@ export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: 
     const result = rooms.leave(socket.id);
     if (!result.ok) return reply(result);
     reply({ ok: true });
-    if (!result.closed) broadcastRoom(io, result.room);
+    if (result.closed) bots.cancel(result.room.code);
+    else {
+      broadcastRoom(io, result.room);
+      bots.schedule(result.room); // mid-game, a bot now plays this seat
+    }
   });
 
   socket.on('room:addBot', (ack) => {
@@ -91,6 +96,8 @@ export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: 
 
   socket.on('disconnect', () => {
     const room = rooms.disconnect(socket.id);
-    if (room) broadcastRoom(io, room);
+    if (!room) return;
+    broadcastRoom(io, room);
+    bots.schedule(room); // starts the takeover timer if it is their turn
   });
 }
