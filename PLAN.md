@@ -63,7 +63,7 @@ last-card/
 │  │  │  └─ sessions.ts      # session tokens (only a sha256 hash is stored) and player ids
 │  │  ├─ bots/BotRunner.ts   # schedules bot turns, also covers disconnected players
 │  │  ├─ schemas.ts          # zod schemas for incoming payloads
-│  │  └─ config.ts           # env: PORT, timeouts, CORS origin
+│  │  └─ config.ts           # env: PORT (production) or SERVER_PORT/3001 (dev), CORS origin
 │  └─ test/                  # Room.test.ts, integration.test.ts (socket.io-client)
 │
 └─ client/                   # @last-card/client: React + Vite + Tailwind
@@ -71,13 +71,14 @@ last-card/
    ├─ vite.config.ts         # dev proxy for /socket.io → server
    ├─ src/index.css         # Tailwind v4 (`@import "tailwindcss"`, via @tailwindcss/vite; no config file)
    └─ src/
-      ├─ main.tsx / App.tsx  # routes: /, /room/:code
+      ├─ main.tsx / App.tsx  # pages by URL: /, /room/:code (tiny history-API router in lib/router.ts)
       ├─ socket.ts           # typed socket singleton
-      ├─ session.ts          # localStorage {code, token} helpers
+      ├─ lib/                # router, card names/log text, error messages, name storage
+      ├─ session.ts          # (M5) localStorage {code, token} helpers
       ├─ store/gameStore.ts  # zustand: room view, game view, event log
-      ├─ pages/              # HomePage (create/join), LobbyPage, GamePage
-      ├─ components/         # Card, Hand, OpponentSeat, DiscardPile, DrawPile,
-      │                      # ColorPicker, LastCardButton, TurnIndicator, EventLog
+      ├─ pages/              # HomePage (create/join), JoinPrompt, LobbyPage, GamePage
+      ├─ components/         # Card/CardBack, OpponentSeat, ColorPicker, EventLog,
+      │                      # ErrorBanner, ui (Button, Panel)
       └─ test/               # component tests (Vitest + Testing Library)
 ```
 

@@ -1,25 +1,28 @@
-import { COLORS, GAME_NAME, MAX_PLAYERS, MIN_PLAYERS } from '@last-card/shared';
+import { ConnectionBadge, ErrorBanner } from './components/ErrorBanner';
+import { roomCodeFromPath, usePath } from './lib/router';
+import { GamePage } from './pages/GamePage';
+import { HomePage } from './pages/HomePage';
+import { JoinPrompt } from './pages/JoinPrompt';
+import { LobbyPage } from './pages/LobbyPage';
+import { useGame } from './store/gameStore';
 
-const swatch: Record<(typeof COLORS)[number], string> = {
-  red: 'bg-red-500',
-  yellow: 'bg-yellow-400',
-  green: 'bg-green-500',
-  blue: 'bg-blue-500',
-};
-
-// Placeholder screen for M0; the real Home / Lobby / Game pages arrive in M4.
 export function App() {
+  const path = usePath();
+  const room = useGame((s) => s.room);
+  const game = useGame((s) => s.game);
+  const code = roomCodeFromPath(path);
+
+  let page;
+  if (!code) page = <HomePage />;
+  else if (!room || room.code !== code) page = <JoinPrompt code={code} />;
+  else if (room.status === 'lobby' || !game) page = <LobbyPage room={room} />;
+  else page = <GamePage room={room} game={game} />;
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-900 p-4 text-slate-100">
-      <h1 className="text-4xl font-bold tracking-tight">{GAME_NAME}</h1>
-      <div className="flex gap-2" aria-hidden="true">
-        {COLORS.map((color) => (
-          <div key={color} className={`h-16 w-11 rounded-md shadow ${swatch[color]}`} />
-        ))}
-      </div>
-      <p className="text-slate-400">
-        {MIN_PLAYERS}–{MAX_PLAYERS} players · coming soon
-      </p>
-    </main>
+    <div className="min-h-screen bg-slate-900 text-slate-100">
+      <ErrorBanner />
+      <ConnectionBadge />
+      {page}
+    </div>
   );
 }
