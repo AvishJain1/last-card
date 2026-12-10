@@ -14,13 +14,13 @@ A real-time multiplayer UNO-style card game for 2–6 players. TypeScript everyw
 ## 2. Rules implemented
 
 - 108-card deck: per color (red, yellow, green, blue) one 0, two each of 1–9, two Skip, two Reverse and two Draw Two; plus 4 Wild and 4 Wild Draw Four.
-- Deal 7 each. Flip a starting card. If it is a Wild Draw Four, return it and flip again. Otherwise its effect applies to the first player (a Wild lets the first player choose the color).
+- Deal 7 each. Flip a starting card. If it is a Wild Draw Four, return it and flip again. Otherwise its effect applies to the first player (a starting Wild leaves the color open, so the first player may play any card).
 - A card is playable if it matches the active color or the symbol/number, or if it is a Wild. Wild Draw Four is legal only when the player holds no card of the active color (enforced by the server).
 - **Skip**: next player loses their turn. **Reverse**: flips direction; with 2 players it acts as a Skip. **Draw Two / Wild Draw Four**: the next player draws 2 or 4 and loses their turn. No stacking (the official rule; stacking could be a later house-rule option).
 - **Drawing**: on your turn you may draw 1 card. If it is playable you may play it right away or pass; otherwise your turn ends.
 - **"Last Card!" call**: when you play down to 1 card, you must call it, either along with the play (`callLastCard: true`) or before the next player acts. Until then any opponent can `catch` you, and you draw 2. The window closes when the next player takes an action.
 - **Reshuffle**: when the deck is empty, every discard except the top card is shuffled into a new deck (Wilds lose their chosen color). If both piles are empty, drawing is a no-op and the player must pass.
-- **Win**: the first player to empty their hand wins the round. If the winning card is a Draw Two or Wild Draw Four, the next player still draws (for display only). Scoring across rounds is a stretch goal.
+- **Win**: the first player to empty their hand wins the round. The game ends at once, even if the winning card is a Draw Two or Wild Draw Four. Scoring across rounds is a stretch goal.
 
 ## 3. Folder structure
 
@@ -108,7 +108,7 @@ export interface GameState {
   players: PlayerState[]; // seat order
   drawPile: Card[];
   discardPile: Card[]; // last element = top card
-  activeColor: Color; // accounts for Wild choices
+  activeColor: Color | null; // accounts for Wild choices; null only after a starting Wild
   currentIndex: number;
   direction: Direction;
   turn: {
@@ -130,6 +130,7 @@ export type Action =
 
 // ---------- Events (used for the UI log and animations) ----------
 export type GameEvent =
+  | { type: 'gameStarted'; firstCard: Card; firstPlayerId: PlayerId }
   | { type: 'played'; playerId: PlayerId; card: Card; chosenColor?: Color }
   | { type: 'drew'; playerId: PlayerId; count: number } // no card faces for others
   | { type: 'skipped'; playerId: PlayerId }
@@ -142,11 +143,11 @@ export type GameEvent =
 // ---------- Per-player view (what a client actually receives) ----------
 export interface ClientGameView {
   version: number;
-  you: { id: PlayerId; hand: Card[]; playableCardIds: string[] };
+  you: { id: PlayerId; hand: Card[]; playableCardIds: string[]; calledLastCard: boolean };
   opponents: { id: PlayerId; handCount: number; calledLastCard: boolean }[];
   seatOrder: PlayerId[];
   topCard: Card;
-  activeColor: Color;
+  activeColor: Color | null;
   drawPileCount: number;
   currentPlayerId: PlayerId;
   direction: Direction;
@@ -218,15 +219,15 @@ Client→server events use Socket.IO **acknowledgement callbacks** that return `
 
 ### Server → Client
 
-| Event         | Payload                         | When                                                                     |
-| ------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| `room:state`  | `RoomView`                      | Any lobby or player change (join, leave, connected flag, host change)    |
-| `game:state`  | `ClientGameView`                | After every applied action, **personalized for each socket**             |
-| `game:events` | `GameEvent[]`                   | Alongside `game:state`, for the log and animations (redacted per player) |
-| `game:over`   | `{ winnerId, finalHandCounts }` | Round ends                                                               |
-| `room:closed` | `{ reason }`                    | Room cleaned up or host closed it                                        |
+| Event         | Payload                         | When                                                                                                           |
+| ------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `room:state`  | `RoomView`                      | Any lobby or player change (join, leave, connected flag, host change)                                          |
+| `game:state`  | `ClientGameView`                | After every applied action, **personalized for each socket**                                                   |
+| `game:events` | `GameEvent[]`                   | Alongside `game:state`, for the log and animations (identical for everyone: events never contain hidden cards) |
+| `game:over`   | `{ winnerId, finalHandCounts }` | Round ends                                                                                                     |
+| `room:closed` | `{ reason }`                    | Room cleaned up or host closed it                                                                              |
 
-`ErrorCode` includes: `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `NOT_HOST`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `MUST_DRAW_FIRST`, `INVALID_CATCH`, `INVALID_SESSION`, `BAD_PAYLOAD`.
+Server errors: `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `NOT_HOST`, `INVALID_SESSION`, `BAD_PAYLOAD`. Engine errors (`EngineErrorCode` in `shared/src/types.ts`): `NOT_IN_GAME`, `GAME_OVER`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `MUST_PLAY_DRAWN_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `ALREADY_DRAWN`, `MUST_DRAW_FIRST`, `CANNOT_CALL`, `INVALID_CATCH`.
 
 ### Disconnects and reconnects
 

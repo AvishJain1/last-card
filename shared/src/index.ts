@@ -1,12 +1,11 @@
-// Public entry point of the game engine. Real modules (types, deck, rules,
-// engine, view, bot, protocol) arrive in M1; see PLAN.md.
+// Public entry point of the shared package: the pure game engine and the
+// socket protocol. No I/O lives here, so it runs the same on server and client.
 
-export const GAME_NAME = 'Last Card';
-
-export const COLORS = ['red', 'yellow', 'green', 'blue'] as const;
-export type Color = (typeof COLORS)[number];
-
-export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 6;
-
+export * from './constants';
+export * from './deck';
+export * from './engine';
+export * from './rng';
+export * from './rules';
+export * from './view';
+export type * from './types';
 export type * from './protocol';
