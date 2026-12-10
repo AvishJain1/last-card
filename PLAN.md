@@ -274,6 +274,15 @@ Test: bot-only games with many seeds always finish without errors.
 **M7: Polish and portfolio (2+ days)**
 Card animations (Framer Motion), responsive and mobile layout, sounds (toggleable), an accessible keyboard flow, and a README with a GIF and architecture diagram. Deploy as a single service (for example Render or Fly.io) with a live demo link. Optional: Playwright e2e test with two browser contexts.
 
+Done so far: a full visual design and a README.
+
+- **Palette:** four gradient card colors (Ember, Sunburst, Jade, Lagoon) on a midnight backdrop with drifting color glows and film grain. Fredoka is used for display text and Nunito for body text.
+- **Cards and table:** glossy cards with corner indices, and a felt table whose halo follows the active color, with a rotating direction ring.
+- **Seats and dialogs:** glass panels and avatars, a color wheel, and a game-over screen with standings and confetti.
+- **Animation:** done with `motion`. Cards deal into a fanned hand, played cards fly to a tossed pile (shared `layoutId`), and the current player's seat gets a spinning gradient border. `MotionConfig reducedMotion="user"` honours "reduce motion".
+- **Sound and controls:** synthesized Web Audio sounds with a mute toggle remembered per browser, keyboard shortcuts (1–9, D, P, L, C), and a compact phone layout.
+- **Still to do:** deploy and add the live link.
+
 **Stretch goals:** scoring over multiple rounds, house rules (stacking, 7-0 swapping), Wild Draw Four challenge, spectators, in-room chat, and Redis-backed rooms for horizontal scaling.
 
 ## 7. Verification (whole project)

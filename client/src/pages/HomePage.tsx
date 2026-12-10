@@ -1,5 +1,6 @@
-import { GAME_NAME, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS } from '@last-card/shared';
+import { MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS } from '@last-card/shared';
 import { useState, type FormEvent } from 'react';
+import { Logo } from '../components/Logo';
 import { inputClass, Button, Panel } from '../components/ui';
 import { navigate } from '../lib/router';
 import { loadName, saveName } from '../lib/storage';
@@ -31,19 +32,23 @@ export function HomePage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-4 py-10">
       <header className="text-center">
-        <h1 className="text-5xl font-black tracking-tight text-amber-400">{GAME_NAME}</h1>
-        <p className="mt-2 text-slate-400">
-          Match colors and numbers. Empty your hand first. {MIN_PLAYERS}–{MAX_PLAYERS} players.
+        <Logo />
+        <p className="mt-3 text-slate-300">
+          Match colors and numbers. Empty your hand first.
+          <br />
+          <span className="text-slate-400">
+            {MIN_PLAYERS}–{MAX_PLAYERS} players · friends or bots · real time
+          </span>
         </p>
       </header>
 
       {saved && (
-        <Panel className="border border-amber-400/40 text-center">
+        <Panel className="text-center ring-2 ring-sun-2/50">
           <p>
             You still have a seat in room{' '}
-            <span className="font-mono font-bold text-amber-400">{saved.code}</span>.
+            <span className="font-mono font-bold text-sun-1">{saved.code}</span>.
           </p>
           <div className="mt-3 flex justify-center gap-3">
             <Button onClick={() => navigate(`/room/${saved.code}`)}>Return to room</Button>
@@ -61,7 +66,10 @@ export function HomePage() {
       )}
 
       <Panel>
-        <label htmlFor="name" className="mb-1 block text-sm font-medium text-slate-300">
+        <label
+          htmlFor="name"
+          className="mb-1.5 block font-display text-sm font-medium tracking-wide text-slate-300"
+        >
           Your name
         </label>
         <input
@@ -77,8 +85,8 @@ export function HomePage() {
 
       <Panel>
         <form onSubmit={create}>
-          <h2 className="mb-3 text-lg font-bold">Start a new room</h2>
-          <Button type="submit" className="w-full" disabled={!trimmed || busy || !connected}>
+          <h2 className="mb-3 font-display text-lg font-semibold">Start a new room</h2>
+          <Button type="submit" className="w-full" shine disabled={!trimmed || busy || !connected}>
             Create room
           </Button>
         </form>
@@ -86,7 +94,7 @@ export function HomePage() {
 
       <Panel>
         <form onSubmit={join} className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Join a friend</h2>
+          <h2 className="font-display text-lg font-semibold">Join a friend</h2>
           <label htmlFor="code" className="sr-only">
             Room code
           </label>

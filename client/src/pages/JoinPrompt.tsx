@@ -23,8 +23,8 @@ export function JoinPrompt({ code }: { code: string }) {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4">
       <Panel>
         <form onSubmit={join} className="flex flex-col gap-3">
-          <h1 className="text-xl font-bold">
-            Join room <span className="font-mono text-amber-400">{code}</span>
+          <h1 className="font-display text-2xl font-semibold">
+            Join room <span className="font-mono tracking-widest text-sun-1">{code}</span>
           </h1>
           <label htmlFor="join-name" className="text-sm text-slate-300">
             Your name
@@ -36,7 +36,7 @@ export function JoinPrompt({ code }: { code: string }) {
             maxLength={MAX_NAME_LENGTH}
             onChange={(e) => setName(e.target.value)}
           />
-          <Button type="submit" disabled={!trimmed || busy || !connected}>
+          <Button type="submit" shine disabled={!trimmed || busy || !connected}>
             Join
           </Button>
           <Button variant="secondary" onClick={() => navigate('/')}>

@@ -1,18 +1,22 @@
 import type { Card, Color, GameEvent, PublicPlayer } from '@last-card/shared';
 
-export const colorClasses: Record<Color, string> = {
-  red: 'bg-red-600',
-  yellow: 'bg-amber-400',
-  green: 'bg-emerald-600',
-  blue: 'bg-sky-600',
-};
+/** The signature palette: each card color is a light → main → deep gradient plus a glow. */
+export const palette: Record<Color, { light: string; main: string; deep: string; label: string }> =
+  {
+    red: { light: '#ff9a8b', main: '#ff3d5e', deep: '#a50e3a', label: 'Ember red' },
+    yellow: { light: '#fff38a', main: '#ffc61f', deep: '#f07c00', label: 'Sunburst yellow' },
+    green: { light: '#8dffcf', main: '#16cf8e', deep: '#04704f', label: 'Jade green' },
+    blue: { light: '#8ae6ff', main: '#2f8cff', deep: '#2337c4', label: 'Lagoon blue' },
+  };
 
-export const colorText: Record<Color, string> = {
-  red: 'text-red-400',
-  yellow: 'text-amber-300',
-  green: 'text-emerald-400',
-  blue: 'text-sky-400',
-};
+/** Face gradient for a colored card: a lit corner falling off into the deep tone. */
+export function faceGradient(color: Color): string {
+  const c = palette[color];
+  return `radial-gradient(120% 90% at 25% 15%, ${c.light} 0%, ${c.main} 42%, ${c.deep} 100%)`;
+}
+
+/** Wild cards: all four colors swirling around a dark centre. */
+export const wildGradient = `conic-gradient(from 225deg at 50% 50%, ${palette.red.main}, ${palette.yellow.main}, ${palette.green.main}, ${palette.blue.main}, ${palette.red.main})`;
 
 /** Big symbol shown in the middle of a card. */
 export function cardSymbol(card: Card): string {
@@ -77,3 +81,15 @@ export function describeEvent(event: GameEvent, players: PublicPlayer[], youId: 
       return `${name(event.winnerId)} won!`;
   }
 }
+
+/** Card dimensions in pixels for each size. */
+export type CardSize = 'sm' | 'md' | 'lg';
+
+export const cardSizes: Record<
+  CardSize,
+  { w: number; h: number; radius: number; symbol: number; corner: number }
+> = {
+  sm: { w: 36, h: 54, radius: 7, symbol: 16, corner: 0 },
+  md: { w: 76, h: 114, radius: 12, symbol: 36, corner: 13 },
+  lg: { w: 100, h: 150, radius: 15, symbol: 48, corner: 16 },
+};

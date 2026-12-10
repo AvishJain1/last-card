@@ -1,6 +1,125 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/nunito';
+
+/*
+  Last Card design tokens.
+  Four signature card colors, each a three-stop gradient (light → main → deep):
+  Ember (red), Sunburst (yellow), Jade (green), Lagoon (blue), on a midnight scene.
+*/
+@theme {
+  --font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ember-1: #ff9a8b;
+  --color-ember-2: #ff3d5e;
+  --color-ember-3: #a50e3a;
+  --color-sun-1: #fff38a;
+  --color-sun-2: #ffc61f;
+  --color-sun-3: #f07c00;
+  --color-jade-1: #8dffcf;
+  --color-jade-2: #16cf8e;
+  --color-jade-3: #04704f;
+  --color-lagoon-1: #8ae6ff;
+  --color-lagoon-2: #2f8cff;
+  --color-lagoon-3: #2337c4;
+
+  --color-night-950: #060818;
+  --color-night-900: #0b0f2a;
+  --color-night-800: #131a40;
+  --color-night-700: #1d2760;
+
+  --shadow-card:
+    0 1px 0 rgb(255 255 255 / 0.5) inset, 0 10px 22px -6px rgb(0 0 0 / 0.65),
+    0 2px 4px rgb(0 0 0 / 0.35);
+  --shadow-glass: 0 20px 50px -20px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
+
+  --animate-drift: drift 26s ease-in-out infinite alternate;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+
+  @keyframes drift {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(6vw, -4vh, 0) scale(1.12);
+    }
+    100% {
+      transform: translate3d(-5vw, 5vh, 0) scale(0.95);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+}
 
 html {
-  background-color: var(--color-slate-900);
+  background-color: var(--color-night-950);
   color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fine film grain over the whole scene, so gradients never look flat or banded. */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Gradient text for titles and card symbols. */
+.text-gradient-sun {
+  background: linear-gradient(
+    180deg,
+    var(--color-sun-1),
+    var(--color-sun-2) 45%,
+    var(--color-sun-3)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-gradient-wild {
+  background: linear-gradient(
+    120deg,
+    var(--color-ember-2),
+    var(--color-sun-2),
+    var(--color-jade-2),
+    var(--color-lagoon-2)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Shiny sweep across primary buttons. */
+.shine {
+  background-image: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.35) 45%,
+    transparent 60%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift,
+  .shine {
+    animation: none;
+  }
 }

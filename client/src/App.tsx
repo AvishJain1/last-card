@@ -1,5 +1,7 @@
+import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { ConnectionBadge, ErrorBanner } from './components/ErrorBanner';
+import { Scene } from './components/Scene';
 import { roomCodeFromPath, usePath } from './lib/router';
 import { GamePage } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
@@ -31,20 +33,26 @@ export function App() {
   else page = <GamePage room={room} game={game} />;
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100">
-      <ErrorBanner />
-      <ConnectionBadge />
-      {page}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <Scene>
+        <ErrorBanner />
+        <ConnectionBadge />
+        {page}
+      </Scene>
+    </MotionConfig>
   );
 }
 
 function Reconnecting({ code }: { code: string }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-2 px-4 text-center">
-      <p className="text-lg font-semibold">Getting your seat back…</p>
+      <span
+        className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-sun-2"
+        aria-hidden="true"
+      />
+      <p className="font-display text-lg font-semibold">Getting your seat back…</p>
       <p className="text-slate-400">
-        Room <span className="font-mono text-amber-400">{code}</span>
+        Room <span className="font-mono text-sun-1">{code}</span>
       </p>
     </main>
   );

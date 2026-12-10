@@ -1,72 +1,233 @@
 import type { Card as CardData, Color } from '@last-card/shared';
-import { cardName, cardSymbol, colorClasses } from '../lib/cards';
+import { motion, type HTMLMotionProps } from 'motion/react';
+import {
+  cardName,
+  cardSizes,
+  cardSymbol,
+  faceGradient,
+  palette,
+  wildGradient,
+  type CardSize,
+} from '../lib/cards';
 
-type Size = 'sm' | 'md' | 'lg';
-
-const sizes: Record<Size, string> = {
-  sm: 'h-14 w-10 text-lg rounded-md',
-  md: 'h-24 w-16 text-3xl rounded-xl',
-  lg: 'h-32 w-22 text-5xl rounded-2xl',
-};
-
-interface CardProps {
+interface CardFaceProps {
   card: CardData;
-  size?: Size;
-  /** For a Wild on the discard pile: the color that was chosen. */
+  size?: CardSize;
+  /** For a Wild on the discard pile: the color that was chosen (adds a glow ring). */
   shownColor?: Color | null;
-  onClick?: () => void;
-  disabled?: boolean;
-  highlighted?: boolean;
 }
 
-export function Card({ card, size = 'md', shownColor, onClick, disabled, highlighted }: CardProps) {
-  const color = 'color' in card ? card.color : shownColor;
-  const background = color
-    ? colorClasses[color]
-    : 'bg-[conic-gradient(var(--color-red-600)_0_25%,var(--color-amber-400)_0_50%,var(--color-emerald-600)_0_75%,var(--color-sky-600)_0)]';
-  const face = (
-    <span className="flex h-full w-full items-center justify-center">
-      <span className="flex h-[70%] w-[80%] -rotate-12 items-center justify-center rounded-[50%] bg-white/90 font-black text-slate-900 shadow-inner">
-        {cardSymbol(card)}
-      </span>
-    </span>
+/**
+ * The look of one card: a pearly frame, a gradient face lit from the top-left,
+ * a tilted white oval with the symbol, small corner indices and a glossy sheen.
+ */
+export function CardFace({ card, size = 'md', shownColor }: CardFaceProps) {
+  const s = cardSizes[size];
+  const isWild = !('color' in card);
+  const color = 'color' in card ? card.color : null;
+  const symbol = cardSymbol(card);
+  const ring = isWild && shownColor ? palette[shownColor].main : null;
+  const inkColor = color ? palette[color].deep : undefined;
+
+  return (
+    <div
+      className="relative select-none"
+      style={{
+        width: s.w,
+        height: s.h,
+        borderRadius: s.radius,
+        padding: size === 'sm' ? 2 : 4,
+        background: 'linear-gradient(160deg, #ffffff 0%, #eef1fa 55%, #c9cfe3 100%)',
+        boxShadow: ring
+          ? `0 0 0 3px ${ring}, 0 0 26px 4px ${ring}aa, var(--shadow-card)`
+          : 'var(--shadow-card)',
+      }}
+    >
+      <div
+        className="relative h-full w-full overflow-hidden"
+        style={{
+          borderRadius: s.radius - 3,
+          background: color ? faceGradient(color) : wildGradient,
+          boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.18), inset 0 -10px 18px rgb(0 0 0 / 0.25)',
+        }}
+      >
+        {/* Centre oval */}
+        <div
+          className="absolute top-1/2 left-1/2 flex items-center justify-center rounded-[50%]"
+          style={{
+            width: '78%',
+            height: '66%',
+            transform: 'translate(-50%, -50%) rotate(-28deg)',
+            background: isWild
+              ? 'radial-gradient(circle at 40% 30%, #2a2f4a, #0b0d1c 70%)'
+              : 'radial-gradient(circle at 40% 30%, #ffffff, #e8ecf7 70%, #cfd5e8)',
+            boxShadow: 'inset 0 2px 6px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.25)',
+          }}
+        >
+          <span
+            className={`font-display leading-none font-bold ${isWild ? 'text-gradient-wild' : ''}`}
+            style={{
+              fontSize: s.symbol,
+              transform: 'rotate(28deg)',
+              color: inkColor,
+              textShadow: isWild ? undefined : '0 2px 0 rgb(0 0 0 / 0.12)',
+            }}
+          >
+            {symbol}
+          </span>
+        </div>
+
+        {/* Corner indices */}
+        {s.corner > 0 && (
+          <>
+            <span
+              className="absolute top-1 left-1.5 font-display leading-none font-bold text-white"
+              style={{ fontSize: s.corner, textShadow: '0 1px 2px rgb(0 0 0 / 0.5)' }}
+            >
+              {symbol}
+            </span>
+            <span
+              className="absolute right-1.5 bottom-1 rotate-180 font-display leading-none font-bold text-white"
+              style={{ fontSize: s.corner, textShadow: '0 1px 2px rgb(0 0 0 / 0.5)' }}
+            >
+              {symbol}
+            </span>
+          </>
+        )}
+
+        {/* Glossy sheen */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(135deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.12) 34%, transparent 36%, transparent 70%, rgb(0 0 0 / 0.12) 100%)',
+          }}
+        />
+      </div>
+    </div>
   );
-  const base = `${sizes[size]} ${background} shrink-0 border-4 border-white shadow-md select-none`;
+}
+
+interface CardProps extends CardFaceProps {
+  onClick?: () => void;
+  disabled?: boolean;
+  /** Glows to show the card can be played. */
+  playable?: boolean;
+  highlighted?: boolean;
+  layoutId?: string;
+  motionProps?: HTMLMotionProps<'div'>;
+}
+
+/** A card that can be shown or clicked, with hover lift and a glow when playable. */
+export function Card({
+  card,
+  size = 'md',
+  shownColor,
+  onClick,
+  disabled,
+  playable,
+  highlighted,
+  layoutId,
+  motionProps,
+}: CardProps) {
+  const face = <CardFace card={card} size={size} shownColor={shownColor} />;
+  const glow =
+    playable || highlighted ? (
+      <motion.span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-1 rounded-[16px]"
+        style={{
+          boxShadow: `0 0 0 2px ${highlighted ? '#ffffff' : '#ffd84d'}, 0 0 12px 1px rgb(255 198 31 / 0.45)`,
+        }}
+        animate={{ opacity: [0.55, 1, 0.55] }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+    ) : null;
 
   if (!onClick) {
     return (
-      <div className={base} role="img" aria-label={cardName(card)}>
+      <motion.div layoutId={layoutId} role="img" aria-label={cardName(card)} {...motionProps}>
         {face}
-      </div>
+      </motion.div>
     );
   }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={cardName(card)}
-      className={`${base} transition focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
-        disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:-translate-y-3'
-      } ${highlighted ? '-translate-y-2 ring-4 ring-amber-300' : ''}`}
-    >
-      {face}
-    </button>
+    <motion.div layoutId={layoutId} className="relative" {...motionProps}>
+      <motion.button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={cardName(card)}
+        whileHover={disabled ? undefined : { y: -22, scale: 1.08, rotate: 0 }}
+        whileTap={disabled ? undefined : { scale: 0.95 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+        className={`relative block rounded-[14px] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-sun-2 ${
+          disabled ? 'cursor-not-allowed brightness-[0.72] saturate-[0.75]' : 'cursor-pointer'
+        }`}
+      >
+        {glow}
+        {face}
+      </motion.button>
+    </motion.div>
   );
 }
 
-export function CardBack({ size = 'md', label }: { size?: Size; label?: string }) {
+/** The back of a card: deep indigo with fine diagonal stripes and the golden logo oval. */
+export function CardBack({ size = 'md', label }: { size?: CardSize; label?: string }) {
+  const s = cardSizes[size];
   return (
     <div
       role="img"
       aria-label={label ?? 'Face-down card'}
-      className={`${sizes[size]} flex shrink-0 items-center justify-center border-4 border-white bg-slate-900 shadow-md`}
+      className="relative shrink-0 select-none"
+      style={{
+        width: s.w,
+        height: s.h,
+        borderRadius: s.radius,
+        padding: size === 'sm' ? 2 : 4,
+        background: 'linear-gradient(160deg, #ffffff 0%, #eef1fa 55%, #c9cfe3 100%)',
+        boxShadow: 'var(--shadow-card)',
+      }}
     >
-      {size === 'sm' ? (
-        <span className="h-3/5 w-3/5 -rotate-12 rounded-[50%] bg-amber-400/80" />
-      ) : (
-        <span className="-rotate-12 text-[0.5em] font-black text-amber-400">LAST CARD</span>
-      )}
+      <div
+        className="relative flex h-full w-full items-center justify-center overflow-hidden"
+        style={{
+          borderRadius: s.radius - 3,
+          background:
+            'repeating-linear-gradient(135deg, rgb(255 255 255 / 0.05) 0 6px, transparent 6px 12px), radial-gradient(120% 90% at 30% 15%, #3b3f9e 0%, #1c1f5e 55%, #0b0c2e 100%)',
+          boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.25)',
+        }}
+      >
+        <div
+          className="flex items-center justify-center rounded-[50%]"
+          style={{
+            width: '74%',
+            height: '58%',
+            transform: 'rotate(-28deg)',
+            background:
+              'radial-gradient(circle at 40% 30%, var(--color-sun-1), var(--color-sun-2) 50%, var(--color-sun-3))',
+            boxShadow: '0 0 18px rgb(255 198 31 / 0.35), inset 0 2px 4px rgb(255 255 255 / 0.5)',
+          }}
+        >
+          {size !== 'sm' && (
+            <span
+              className="text-center font-display leading-[0.9] font-bold text-night-950"
+              style={{ fontSize: s.symbol * 0.36 }}
+            >
+              LAST
+              <br />
+              CARD
+            </span>
+          )}
+        </div>
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(135deg, rgb(255 255 255 / 0.25) 0%, transparent 35%, transparent 70%, rgb(0 0 0 / 0.2) 100%)',
+          }}
+        />
+      </div>
     </div>
   );
 }

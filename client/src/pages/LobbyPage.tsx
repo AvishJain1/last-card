@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, type RoomSettings, type RoomView } from '@last-card/shared';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { Button, Panel } from '../components/ui';
+import { Avatar, Button, Panel } from '../components/ui';
 import { navigate } from '../lib/router';
 import { actions, useGame } from '../store/gameStore';
 
@@ -29,49 +30,79 @@ export function LobbyPage({ room }: { room: RoomView }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 px-4 py-10">
       <Panel className="text-center">
-        <p className="text-sm text-slate-400">Room code</p>
-        <p className="font-mono text-5xl font-black tracking-[0.3em] text-amber-400">{room.code}</p>
+        <p className="font-display text-xs tracking-[0.3em] text-slate-400 uppercase">Room code</p>
+        <p className="mt-1 flex justify-center gap-1.5" aria-label={room.code}>
+          {room.code.split('').map((ch, i) => (
+            <motion.span
+              key={i}
+              aria-hidden="true"
+              initial={{ y: -20, opacity: 0, rotate: -10 }}
+              animate={{ y: 0, opacity: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 18, delay: i * 0.05 }}
+              className="flex h-14 w-11 items-center justify-center rounded-xl bg-night-950/70 font-mono text-3xl font-bold text-sun-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.5)] ring-1 ring-white/10"
+            >
+              {ch}
+            </motion.span>
+          ))}
+        </p>
         <Button variant="secondary" className="mt-3 text-sm" onClick={copyLink}>
           {copied ? 'Link copied!' : 'Copy invite link'}
         </Button>
       </Panel>
 
       <Panel>
-        <h2 className="mb-3 text-lg font-bold">
+        <h2 className="mb-3 font-display text-lg font-semibold">
           Players{' '}
           <span className="text-slate-400">
             {room.players.length}/{room.settings.maxPlayers}
           </span>
         </h2>
         <ul className="flex flex-col gap-2">
-          {room.players.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-lg bg-slate-900/60 px-3 py-2">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${p.connected ? 'bg-emerald-400' : 'bg-slate-500'}`}
-                title={p.connected ? 'Online' : 'Offline'}
-              />
-              <span className="flex-1 truncate">
-                {p.name}
-                {p.id === room.youId && <span className="text-slate-400"> (you)</span>}
-              </span>
-              {p.isHost && (
-                <span className="rounded bg-amber-400/20 px-2 text-xs text-amber-300">Host</span>
-              )}
-              {p.isBot && (
-                <span className="rounded bg-sky-400/20 px-2 text-xs text-sky-300">Bot</span>
-              )}
-              {isHost && p.isBot && (
-                <button
-                  type="button"
-                  className="text-sm text-slate-400 hover:text-red-400"
-                  onClick={() => actions.removeBot(p.id)}
-                  aria-label={`Remove ${p.name}`}
-                >
-                  ✕
-                </button>
-              )}
-            </li>
-          ))}
+          <AnimatePresence initial={false}>
+            {room.players.map((p, seat) => (
+              <motion.li
+                key={p.id}
+                layout
+                initial={{ opacity: 0, x: -24, scale: 0.95 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                className="flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2 ring-1 ring-white/5"
+              >
+                <span className="relative">
+                  <Avatar name={p.name} seat={seat} />
+                  <span
+                    className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-night-900 ${p.connected ? 'bg-jade-2' : 'bg-slate-500'}`}
+                    title={p.connected ? 'Online' : 'Offline'}
+                  />
+                </span>
+                <span className="flex-1 truncate">
+                  {p.name}
+                  {p.id === room.youId && <span className="text-slate-400"> (you)</span>}
+                </span>
+                {p.isHost && (
+                  <span className="rounded-md bg-sun-2/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-sun-1 uppercase">
+                    Host
+                  </span>
+                )}
+                {p.isBot && (
+                  <span className="rounded-md bg-lagoon-2/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-lagoon-1 uppercase">
+                    Bot
+                  </span>
+                )}
+                {isHost && p.isBot && (
+                  <button
+                    type="button"
+                    className="rounded-full px-1.5 text-sm text-slate-400 hover:bg-ember-2/20 hover:text-ember-1"
+                    onClick={() => actions.removeBot(p.id)}
+                    aria-label={`Remove ${p.name}`}
+                  >
+                    ✕
+                  </button>
+                )}
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
 
         {isHost ? (
@@ -83,7 +114,7 @@ export function LobbyPage({ room }: { room: RoomView }) {
               <label className="ml-auto flex items-center gap-2 text-sm text-slate-300">
                 Max players
                 <select
-                  className="rounded-md bg-slate-900 px-2 py-1"
+                  className="rounded-lg bg-night-950/70 px-2 py-1 ring-1 ring-white/10"
                   value={room.settings.maxPlayers}
                   onChange={(e) =>
                     actions.updateSettings({
@@ -103,6 +134,7 @@ export function LobbyPage({ room }: { room: RoomView }) {
               </label>
             </div>
             <Button
+              shine={room.players.length >= MIN_PLAYERS}
               onClick={actions.startGame}
               disabled={room.players.length < MIN_PLAYERS || busy}
             >
