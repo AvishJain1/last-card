@@ -1,4 +1,5 @@
-import type { ErrorCode, PlayerId, RoomSettings } from '@last-card/shared';
+import { randomInt } from 'node:crypto';
+import type { Action, ErrorCode, PlayerId, RoomSettings } from '@last-card/shared';
 import { generateRoomCode, normalizeRoomCode } from './codes';
 import { Room, type RoomPlayer } from './Room';
 
@@ -11,6 +12,13 @@ interface Binding {
 
 const fail = (error: ErrorCode) => ({ ok: false, error }) as const;
 
+export interface RoomManagerOptions {
+  /** Room code generator (tests pass a fixed sequence). */
+  newCode?: () => string;
+  /** Shuffle seed for each new game (tests pass a fixed one). */
+  newSeed?: () => number;
+}
+
 /**
  * Owns every room and remembers which socket sits in which seat. All lobby
  * rules live here, independent of Socket.IO, so they are easy to unit test.
@@ -19,7 +27,13 @@ export class RoomManager {
   private rooms = new Map<string, Room>();
   private bySocket = new Map<string, Binding>();
 
-  constructor(private readonly newCode: () => string = generateRoomCode) {}
+  private readonly newCode: () => string;
+  private readonly newSeed: () => number;
+
+  constructor(options: RoomManagerOptions = {}) {
+    this.newCode = options.newCode ?? generateRoomCode;
+    this.newSeed = options.newSeed ?? (() => randomInt(0, 2 ** 32));
+  }
 
   get roomCount() {
     return this.rooms.size;
@@ -135,6 +149,38 @@ export class RoomManager {
     room.settings = { ...room.settings, ...changes };
     room.touch();
     return { ok: true, room } as const;
+  }
+
+  /** Host starts the first game from the lobby. */
+  startGame(socketId: string) {
+    const check = this.hostInLobby(socketId);
+    if (!check.ok) return check;
+    if (check.room.players.length < 2) return fail('NOT_ENOUGH_PLAYERS');
+    const events = check.room.startGame(this.newSeed());
+    return { ok: true, room: check.room, events } as const;
+  }
+
+  /** Host deals a new game with the same seats once a game has finished. */
+  rematch(socketId: string) {
+    const found = this.lookup(socketId);
+    if (!found) return fail('NOT_IN_ROOM');
+    const { room, player } = found;
+    if (!player.isHost) return fail('NOT_HOST');
+    if (room.status === 'lobby') return fail('GAME_NOT_STARTED');
+    if (room.status === 'playing') return fail('GAME_IN_PROGRESS');
+    const events = room.startGame(this.newSeed());
+    return { ok: true, room, events } as const;
+  }
+
+  /** A player's move. The engine decides whether it is legal. */
+  act(socketId: string, action: Action) {
+    const found = this.lookup(socketId);
+    if (!found) return fail('NOT_IN_ROOM');
+    const { room, player } = found;
+    if (!room.game) return fail('GAME_NOT_STARTED');
+    const result = room.applyAction(player.id, action);
+    if (!result.ok) return fail(result.error);
+    return { ok: true, room, events: result.events } as const;
   }
 
   closeRoom(code: string) {

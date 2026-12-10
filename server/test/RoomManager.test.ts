@@ -13,7 +13,7 @@ function err(result: { ok: boolean; error?: string }) {
 
 function setup() {
   const codes = ['AAAAAA', 'BBBBBB', 'CCCCCC'];
-  const rooms = new RoomManager(() => codes.shift() ?? 'ZZZZZZ');
+  const rooms = new RoomManager({ newCode: () => codes.shift() ?? 'ZZZZZZ', newSeed: () => 7 });
   const created = ok(rooms.createRoom('s-host', 'Avery'));
   return { rooms, room: created.room, host: created.player, hostToken: created.sessionToken };
 }
@@ -136,5 +136,58 @@ describe('RoomManager', () => {
     room.status = 'playing';
     ok(rooms.leave('s-2'));
     expect(err(rooms.rejoinRoom('s-3', 'AAAAAA', sessionToken))).toBe('INVALID_SESSION');
+  });
+});
+
+describe('RoomManager games', () => {
+  it('only the host can start, and only with 2+ players', () => {
+    const { rooms } = setup();
+    expect(err(rooms.startGame('s-host'))).toBe('NOT_ENOUGH_PLAYERS');
+    ok(rooms.joinRoom('s-2', 'AAAAAA', 'Bo'));
+    expect(err(rooms.startGame('s-2'))).toBe('NOT_HOST');
+    const started = ok(rooms.startGame('s-host'));
+    expect(started.room.status).toBe('playing');
+    expect(started.room.game?.players.map((p) => p.id)).toEqual(
+      started.room.players.map((p) => p.id),
+    );
+    expect(started.events[0]).toMatchObject({ type: 'gameStarted' });
+    expect(err(rooms.startGame('s-host'))).toBe('GAME_IN_PROGRESS');
+  });
+
+  it('runs moves through the engine and rejects illegal ones', () => {
+    const { rooms, room } = setup();
+    ok(rooms.joinRoom('s-2', 'AAAAAA', 'Bo'));
+    expect(err(rooms.act('s-host', { type: 'draw' }))).toBe('GAME_NOT_STARTED');
+    ok(rooms.startGame('s-host'));
+    const game = room.game!;
+    const current = game.currentIndex === 0 ? 's-host' : 's-2';
+    const other = current === 's-host' ? 's-2' : 's-host';
+    expect(err(rooms.act(other, { type: 'draw' }))).toBe('NOT_YOUR_TURN');
+    expect(room.game).toBe(game); // rejected moves change nothing
+    ok(rooms.act(current, { type: 'draw' }));
+    expect(room.game!.version).toBe(1);
+  });
+
+  it('marks the room finished when someone wins, then allows a rematch', () => {
+    const { rooms, room } = setup();
+    ok(rooms.joinRoom('s-2', 'AAAAAA', 'Bo'));
+    expect(err(rooms.rematch('s-host'))).toBe('GAME_NOT_STARTED');
+    ok(rooms.startGame('s-host'));
+    expect(err(rooms.rematch('s-host'))).toBe('GAME_IN_PROGRESS');
+
+    // Force a winning position: the current player holds a single matching card.
+    const game = room.game!;
+    const seat = game.currentIndex;
+    const winning = { id: 'test-wild', kind: 'wild' as const };
+    game.players[seat]!.hand = [winning];
+    const socketId = seat === 0 ? 's-host' : 's-2';
+    ok(rooms.act(socketId, { type: 'play', cardId: winning.id, chosenColor: 'red' }));
+    expect(room.status).toBe('finished');
+    expect(room.game!.winnerId).toBe(game.players[seat]!.id);
+
+    expect(err(rooms.rematch('s-2'))).toBe('NOT_HOST');
+    ok(rooms.rematch('s-host'));
+    expect(room.status).toBe('playing');
+    expect(room.game!.version).toBe(0);
   });
 });

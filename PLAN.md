@@ -52,8 +52,10 @@ last-card/
 │  │  ├─ app.ts              # Express: /health, serves client build in prod
 │  │  ├─ io.ts               # Socket.IO setup with typed events
 │  │  ├─ handlers/
-│  │  │  ├─ roomHandlers.ts  # create / join / rejoin / leave / bots / start
-│  │  │  └─ gameHandlers.ts  # play / draw / pass / callLastCard / catch
+│  │  │  ├─ roomHandlers.ts  # create / join / rejoin / leave / bots / settings
+│  │  │  ├─ gameHandlers.ts  # start / play / draw / pass / callLastCard / catch / rematch
+│  │  │  ├─ broadcast.ts     # personalized room:state and game:state to each socket
+│  │  │  └─ ack.ts           # safe ack replies for any client input
 │  │  ├─ rooms/
 │  │  │  ├─ Room.ts          # one room: players, sessions, game, broadcast()
 │  │  │  ├─ RoomManager.ts   # code → Room map, cleanup of idle rooms
@@ -228,7 +230,7 @@ Client→server events use Socket.IO **acknowledgement callbacks** that return `
 | `game:over`   | `{ winnerId, finalHandCounts }` | Round ends                                                                                                     |
 | `room:closed` | `{ reason }`                    | Room cleaned up or host closed it                                                                              |
 
-Server errors (`ServerErrorCode` in `shared/src/protocol.ts`): `BAD_PAYLOAD`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `ALREADY_IN_ROOM`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_A_BOT`, `INVALID_SETTINGS`, `INVALID_SESSION`, `INTERNAL_ERROR`. Engine errors (`EngineErrorCode` in `shared/src/types.ts`): `NOT_IN_GAME`, `GAME_OVER`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `MUST_PLAY_DRAWN_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `ALREADY_DRAWN`, `MUST_DRAW_FIRST`, `CANNOT_CALL`, `INVALID_CATCH`.
+Server errors (`ServerErrorCode` in `shared/src/protocol.ts`): `BAD_PAYLOAD`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `ALREADY_IN_ROOM`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_A_BOT`, `INVALID_SETTINGS`, `INVALID_SESSION`, `NOT_ENOUGH_PLAYERS`, `GAME_NOT_STARTED`, `INTERNAL_ERROR`. Engine errors (`EngineErrorCode` in `shared/src/types.ts`): `NOT_IN_GAME`, `GAME_OVER`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `MUST_PLAY_DRAWN_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `ALREADY_DRAWN`, `MUST_DRAW_FIRST`, `CANNOT_CALL`, `INVALID_CATCH`.
 
 ### Disconnects and reconnects
 

@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents } from '@last-card/shared';
+import { registerGameHandlers } from './handlers/gameHandlers';
 import { registerRoomHandlers } from './handlers/roomHandlers';
 import { RoomManager } from './rooms/RoomManager';
 
@@ -23,6 +24,7 @@ export function createIo(
       if (typeof ack === 'function') ack({ ok: true, serverTime: Date.now() });
     });
     registerRoomHandlers(io, socket, rooms);
+    registerGameHandlers(io, socket, rooms);
   });
 
   return io;

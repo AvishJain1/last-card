@@ -8,7 +8,7 @@ import {
   updateSettingsSchema,
 } from '../schemas';
 import { fail, safeAck } from './ack';
-import { broadcastRoom } from './broadcast';
+import { broadcastRoom, sendGameState } from './broadcast';
 
 export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: RoomManager) {
   socket.on('room:create', (payload, ack) => {
@@ -48,6 +48,7 @@ export function registerRoomHandlers(io: GameServer, socket: GameSocket, rooms: 
     }
     reply({ ok: true, playerId: player.id });
     broadcastRoom(io, room);
+    sendGameState(io, room, player.id, socket.id);
   });
 
   socket.on('room:leave', (ack) => {

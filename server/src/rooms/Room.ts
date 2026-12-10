@@ -1,5 +1,10 @@
 import {
+  applyAction,
+  createGame,
   DEFAULT_ROOM_SETTINGS,
+  type Action,
+  type ActionResult,
+  type GameEvent,
   type GameState,
   type PlayerId,
   type RoomSettings,
@@ -122,6 +127,30 @@ export class Room {
       if (nextHost) nextHost.isHost = true;
     }
     this.touch();
+  }
+
+  /** Deals a new game for everyone seated (also used for rematches). */
+  startGame(seed: number): GameEvent[] {
+    const { state, events } = createGame(
+      this.players.map((p) => p.id),
+      { seed },
+    );
+    this.game = state;
+    this.status = 'playing';
+    this.touch();
+    return events;
+  }
+
+  /** Runs one move through the engine. The room only changes if the move is legal. */
+  applyAction(playerId: PlayerId, action: Action): ActionResult {
+    if (!this.game) return { ok: false, error: 'NOT_IN_GAME' };
+    const result = applyAction(this.game, playerId, action);
+    if (result.ok) {
+      this.game = result.state;
+      if (result.state.phase === 'finished') this.status = 'finished';
+      this.touch();
+    }
+    return result;
   }
 
   markConnected(player: RoomPlayer, socketId: string) {

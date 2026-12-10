@@ -1,4 +1,4 @@
-import { MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS } from '@last-card/shared';
+import { COLORS, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS } from '@last-card/shared';
 import { z } from 'zod';
 
 // Runtime checks for everything a client sends. TypeScript types vanish at
@@ -31,3 +31,15 @@ export const updateSettingsSchema = z
     turnTimeoutMs: z.union([z.null(), z.number().int().min(10_000).max(120_000)]).optional(),
   })
   .strict();
+
+const cardId = z.string().min(1).max(32);
+const playerId = z.string().min(1).max(64);
+
+export const playSchema = z
+  .object({
+    cardId,
+    chosenColor: z.enum(COLORS).optional(),
+    callLastCard: z.boolean().optional(),
+  })
+  .strict();
+export const catchSchema = z.object({ targetId: playerId }).strict();
