@@ -1,0 +1,14 @@
+{
+  "name": "@last-card/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure game engine and socket protocol shared by server and client",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
