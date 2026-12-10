@@ -58,6 +58,7 @@ last-card/
 │  │  │  ├─ Room.ts          # one room: players, sessions, game, broadcast()
 │  │  │  ├─ RoomManager.ts   # code → Room map, cleanup of idle rooms
 │  │  │  └─ codes.ts         # 6-letter code generator (no ambiguous letters)
+│  │  │  └─ sessions.ts      # session tokens (only a sha256 hash is stored) and player ids
 │  │  ├─ bots/BotRunner.ts   # schedules bot turns, also covers disconnected players
 │  │  ├─ schemas.ts          # zod schemas for incoming payloads
 │  │  └─ config.ts           # env: PORT, timeouts, CORS origin
@@ -164,7 +165,7 @@ export interface RoomPlayer {
   isBot: boolean;
   isHost: boolean;
   connected: boolean;
-  sessionToken: string; // server only; stored hashed
+  sessionTokenHash: string | null; // server only; sha256 of the token, null for bots
   socketId: string | null;
   disconnectedAt: number | null;
 }
@@ -203,7 +204,7 @@ Client→server events use Socket.IO **acknowledgement callbacks** that return `
 | Event                 | Payload                                   | Ack result                         | Notes                                    |
 | --------------------- | ----------------------------------------- | ---------------------------------- | ---------------------------------------- |
 | `room:create`         | `{ name }`                                | `{ code, playerId, sessionToken }` | Creator becomes host                     |
-| `room:join`           | `{ code, name }`                          | `{ playerId, sessionToken }`       | Fails if full, started, or not found     |
+| `room:join`           | `{ code, name }`                          | `{ code, playerId, sessionToken }` | Fails if full, started, or not found     |
 | `room:rejoin`         | `{ code, sessionToken }`                  | `{ playerId }`                     | Used after a refresh; rebinds the socket |
 | `room:leave`          | —                                         | `{}`                               | In a game, a bot takes over the seat     |
 | `room:addBot`         | —                                         | `{ playerId }`                     | Host only, lobby only                    |
@@ -227,7 +228,7 @@ Client→server events use Socket.IO **acknowledgement callbacks** that return `
 | `game:over`   | `{ winnerId, finalHandCounts }` | Round ends                                                                                                     |
 | `room:closed` | `{ reason }`                    | Room cleaned up or host closed it                                                                              |
 
-Server errors: `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `NOT_HOST`, `INVALID_SESSION`, `BAD_PAYLOAD`. Engine errors (`EngineErrorCode` in `shared/src/types.ts`): `NOT_IN_GAME`, `GAME_OVER`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `MUST_PLAY_DRAWN_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `ALREADY_DRAWN`, `MUST_DRAW_FIRST`, `CANNOT_CALL`, `INVALID_CATCH`.
+Server errors (`ServerErrorCode` in `shared/src/protocol.ts`): `BAD_PAYLOAD`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_IN_PROGRESS`, `ALREADY_IN_ROOM`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_A_BOT`, `INVALID_SETTINGS`, `INVALID_SESSION`, `INTERNAL_ERROR`. Engine errors (`EngineErrorCode` in `shared/src/types.ts`): `NOT_IN_GAME`, `GAME_OVER`, `NOT_YOUR_TURN`, `CARD_NOT_IN_HAND`, `ILLEGAL_CARD`, `MUST_PLAY_DRAWN_CARD`, `WILD_FOUR_NOT_ALLOWED`, `COLOR_REQUIRED`, `ALREADY_DRAWN`, `MUST_DRAW_FIRST`, `CANNOT_CALL`, `INVALID_CATCH`.
 
 ### Disconnects and reconnects
 

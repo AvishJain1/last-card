@@ -8,4 +8,5 @@ export * from './rng';
 export * from './rules';
 export * from './view';
 export type * from './types';
+export * from './room';
 export type * from './protocol';
