@@ -40,8 +40,8 @@ export class BotRunner {
     private readonly publish: Publish,
     options: BotRunnerOptions = {},
   ) {
-    this.minDelayMs = options.minDelayMs ?? 800;
-    this.maxDelayMs = options.maxDelayMs ?? 1500;
+    this.minDelayMs = options.minDelayMs ?? 1600;
+    this.maxDelayMs = options.maxDelayMs ?? 2400;
     this.takeoverMs = options.takeoverMs ?? 15_000;
     this.catchChance = options.catchChance ?? 0.6;
     this.random = options.random ?? Math.random;

@@ -268,7 +268,7 @@ sessionStorage seat (per tab), automatic `room:rejoin` on load or reconnect, con
 Test: drop a socket mid-game, reconnect, and check that the state is identical.
 
 **M6: Bots (1 day)**
-`chooseBotAction`: prefer matching color, keep Wilds for later, pick the color it holds most of, always call Last Card, and catch opponents with some probability. `BotRunner` adds a 0.8–1.5 s delay. Also covers disconnected and left players, and pauses when no human is connected. Handlers share a `ServerContext` (`io`, `rooms`, `bots`, `publishGame`) so every game change is broadcast and then lets bots react.
+`chooseBotAction`: prefer matching color, keep Wilds for later, pick the color it holds most of, always call Last Card, and catch opponents with some probability. `BotRunner` adds a 1.6–2.4 s delay so people can follow each move. Also covers disconnected and left players, and pauses when no human is connected. Handlers share a `ServerContext` (`io`, `rooms`, `bots`, `publishGame`) so every game change is broadcast and then lets bots react.
 Test: bot-only games with many seeds always finish without errors.
 
 **M7: Polish and portfolio (2+ days)**
@@ -281,7 +281,7 @@ Done so far: a full visual design and a README.
 - **Seats and dialogs:** glass panels and avatars, a color wheel, and a game-over screen with standings and confetti.
 - **Animation:** done with `motion`. Cards deal into a fanned hand, played cards fly to a tossed pile (shared `layoutId`), and the current player's seat gets a spinning gradient border. `MotionConfig reducedMotion="user"` honours "reduce motion".
 - **Sound and controls:** synthesized Web Audio sounds with a mute toggle remembered per browser, keyboard shortcuts (1–9, D, P, L, C), and a compact phone layout.
-- **Still to do:** deploy and add the live link.
+- **Deployed:** on Render's free plan from `render.yaml`, at https://last-card-qc73.onrender.com. Every push to `main` redeploys it.
 
 **Stretch goals:** scoring over multiple rounds, house rules (stacking, 7-0 swapping), Wild Draw Four challenge, spectators, in-room chat, and Redis-backed rooms for horizontal scaling.
 

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/Logo';
 import { inputClass, Button, Panel } from '../components/ui';
 import { navigate } from '../lib/router';
+import { openTutorial } from '../lib/tutorial';
 import { loadName, saveName } from '../lib/storage';
 import { clearSession, loadSession } from '../session';
 import { actions, useGame } from '../store/gameStore';
@@ -42,6 +43,9 @@ export function HomePage() {
             {MIN_PLAYERS}–{MAX_PLAYERS} players · friends or bots · real time
           </span>
         </p>
+        <Button variant="secondary" className="mt-4 text-sm" onClick={openTutorial}>
+          📖 How to play
+        </Button>
       </header>
 
       {saved && (

@@ -11,6 +11,7 @@ import { Button } from '../components/ui';
 import { palette } from '../lib/cards';
 import { navigate } from '../lib/router';
 import { setSoundEnabled, sfx, useSoundEnabled } from '../lib/sound';
+import { isTutorialOpen, openTutorial } from '../lib/tutorial';
 import { actions, useGame } from '../store/gameStore';
 
 export function GamePage({ room, game }: { room: RoomView; game: ClientGameView }) {
@@ -74,7 +75,7 @@ export function GamePage({ room, game }: { room: RoomView; game: ClientGameView 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = keys.current;
-      if (k.pickingFor || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (k.pickingFor || isTutorialOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const key = e.key.toLowerCase();
       if (/^[1-9]$/.test(key)) {
@@ -123,6 +124,14 @@ export function GamePage({ room, game }: { room: RoomView; game: ClientGameView 
             </motion.span>
           </AnimatePresence>
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={openTutorial}
+              aria-label="How to play"
+              className="rounded-full px-2.5 py-1 font-display text-lg font-bold text-slate-300 hover:bg-white/10 hover:text-white"
+            >
+              ?
+            </button>
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundOn)}

@@ -4,6 +4,9 @@ A real-time multiplayer card game for 2–6 players. Match the color or number, 
 
 Play with friends using a 6-letter room code, fill empty seats with bots, and pick up where you left off if your page refreshes.
 
+**▶ Play it live: [last-card-qc73.onrender.com](https://last-card-qc73.onrender.com)**
+<sub>(Free hosting: the first visit after a quiet spell takes 30–60 s to wake the server.)</sub>
+
 ![CI](https://github.com/AvishJain1/last-card/actions/workflows/ci.yml/badge.svg)
 
 <p align="center">
@@ -104,6 +107,10 @@ npm run build && NODE_ENV=production PORT=3000 npm start
 ```
 
 This serves the built client and the game server together on one port, at http://localhost:3000.
+
+### Deploying
+
+The live demo runs on [Render](https://render.com) from [`render.yaml`](render.yaml): a single free web service. Every push to `main` redeploys it. Rooms are kept in memory, so they reset when the service restarts or sleeps.
 
 ## Tech stack
 

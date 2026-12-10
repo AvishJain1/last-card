@@ -1,8 +1,10 @@
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { ConnectionBadge, ErrorBanner } from './components/ErrorBanner';
+import { HowToPlay } from './components/HowToPlay';
 import { Scene } from './components/Scene';
 import { roomCodeFromPath, usePath } from './lib/router';
+import { useTutorialOpen } from './lib/tutorial';
 import { GamePage } from './pages/GamePage';
 import { HomePage } from './pages/HomePage';
 import { JoinPrompt } from './pages/JoinPrompt';
@@ -16,6 +18,7 @@ export function App() {
   const game = useGame((s) => s.game);
   const connected = useGame((s) => s.connected);
   const rejoining = useGame((s) => s.rejoining);
+  const tutorialOpen = useTutorialOpen();
   const code = roomCodeFromPath(path);
   const hasSavedSeat = code !== null && loadSession()?.code === code;
   const seated = room !== null && room.code === code;
@@ -38,6 +41,7 @@ export function App() {
         <ErrorBanner />
         <ConnectionBadge />
         {page}
+        <AnimatePresence>{tutorialOpen && <HowToPlay />}</AnimatePresence>
       </Scene>
     </MotionConfig>
   );

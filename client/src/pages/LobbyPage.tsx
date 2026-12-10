@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Avatar, Button, Panel } from '../components/ui';
 import { navigate } from '../lib/router';
+import { openTutorial } from '../lib/tutorial';
 import { actions, useGame } from '../store/gameStore';
 
 export function LobbyPage({ room }: { room: RoomView }) {
@@ -146,9 +147,14 @@ export function LobbyPage({ room }: { room: RoomView }) {
         )}
       </Panel>
 
-      <Button variant="secondary" onClick={leave}>
-        Leave room
-      </Button>
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="secondary" onClick={openTutorial}>
+          📖 How to play
+        </Button>
+        <Button variant="secondary" onClick={leave}>
+          Leave room
+        </Button>
+      </div>
     </main>
   );
 }
